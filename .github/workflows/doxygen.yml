@@ -1,0 +1,47 @@
+name: Build and Deploy Doxygen Docs
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Doxygen and Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+
+      - name: Generate documentation
+        run: doxygen Doxyfile
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        id: deployment
+        with:
+          # Ensure this matches OUTPUT_DIRECTORY + HTML_OUTPUT in your Doxyfile
+          path: 'docs/html'
+
+  deploy:
+      needs: build
+      environment:
+        name: github-pages
+        url: ${{ steps.deployment.output.page_url }}
+      runs-on: ubuntu-latest
+      steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
